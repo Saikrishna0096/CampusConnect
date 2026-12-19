@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Applications | CampusConnect</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f4f9;
+            color: #26344d;
+        }
+
+        header {
+            background: #203f83;
+            color: white;
+            padding: 20px 4%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            color: #203f83;
+            margin-bottom: 20px;
+        }
+
+        .application {
+            border: 1px solid #e0e5ed;
+            padding: 20px;
+            border-radius: 9px;
+            margin-bottom: 18px;
+        }
+
+        .application h3 {
+            color: #203f83;
+            margin-bottom: 12px;
+        }
+
+        .application p {
+            margin: 8px 0;
+            color: #68778d;
+        }
+
+        select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        button {
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #203f83;
+            color: white;
+            margin-left: 8px;
+        }
+
+        button:hover {
+            background: #142e65;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .top-button {
+            background: white;
+            color: #203f83;
+        }
+
+        @media(max-width: 600px) {
+            header {
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2 style="color:white; margin:0;">CampusConnect Admin</h2>
+    <button class="top-button" onclick="goBack()">
+        Back to Dashboard
+    </button>
+</header>
+
+<div class="container">
+
+    <section class="card">
+        <h2>Manage Student Applications</h2>
+
+        <p id="message" class="message"></p>
+
+        <div id="applicationsList">
+            Loading applications...
+        </div>
+    </section>
+
+</div>
+
+<script>
+
+    const adminEmail = sessionStorage.getItem("adminEmail");
+
+    if (!adminEmail) {
+        window.location.href = "admin-login.html";
+    }
+
+    function goBack() {
+        window.location.href = "admin-dashboard.html";
+    }
+
+    // Load all applications
+    async function loadApplications() {
+
+        const list = document.getElementById("applicationsList");
+
+        try {
+
+            const response = await fetch(
+                "http://localhost:8080/api/admin/applications",
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load applications");
+            }
+
+            const applications = await response.json();
+
+            list.innerHTML = "";
+
+            if (applications.length === 0) {
+                list.textContent = "No applications available.";
+                return;
+            }
+
+            applications.forEach(application => {
+
+                const student = application.student || {};
+                const job = application.job || {};
+
+                const card = document.createElement("div");
+                card.className = "application";
+
+                const heading = document.createElement("h3");
+                heading.textContent =
+                    (job.jobTitle || "Job") + " - " +
+                    (job.companyName || "Company");
+
+                const studentName = document.createElement("p");
+                studentName.textContent =
+                    "Student: " + (student.name || "Not available");
+
+                const registerNumber = document.createElement("p");
+                registerNumber.textContent =
+                    "Register Number: " +
+                    (student.registerNumber || "Not available");
+
+                const email = document.createElement("p");
+                email.textContent =
+                    "Email: " + (student.email || "Not available");
+
+                const appliedDate = document.createElement("p");
+                appliedDate.textContent =
+                    "Applied Date: " +
+                    (application.appliedDate || "Not available");
+
+                const statusText = document.createElement("p");
+                statusText.textContent =
+                    "Current Status: " +
+                    (application.status || "Pending");
+
+                const select = document.createElement("select");
+
+                ["Pending", "Shortlisted", "Selected", "Rejected"]
+                    .forEach(status => {
+
+                        const option = document.createElement("option");
+                        option.value = status;
+                        option.textContent = status;
+
+                        if (status === application.status) {
+                            option.selected = true;
+                        }
+
+                        select.appendChild(option);
+                    });
+
+                const updateButton = document.createElement("button");
+                updateButton.textContent = "Update Status";
+
+                updateButton.addEventListener("click", async () => {
+
+                    await updateStatus(
+                        application.id,
+                        select.value,
+                        statusText,
+                        updateButton
+                    );
+
+                });
+
+                card.append(
+                    heading,
+                    studentName,
+                    registerNumber,
+                    email,
+                    appliedDate,
+                    statusText,
+                    select,
+                    updateButton
+                );
+
+                list.appendChild(card);
+
+            });
+
+        } catch (error) {
+
+            list.textContent = error.message;
+
+        }
+    }
+
+    // Update application status
+    async function updateStatus(id, status, statusText, button) {
+
+        const message = document.getElementById("message");
+
+        button.disabled = true;
+        button.textContent = "Updating...";
+
+        try {
+
+            const response = await fetch(
+                `http://localhost:8080/api/admin/applications/${id}/status`,
+                {
+                    method: "PUT",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        status: status
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to update application status");
+            }
+
+            const updatedApplication = await response.json();
+
+            statusText.textContent =
+                "Current Status: " + updatedApplication.status;
+
+            message.style.color = "green";
+            message.textContent = "Application status updated successfully!";
+
+        } catch (error) {
+
+            message.style.color = "red";
+            message.textContent = error.message;
+
+        } finally {
+
+            button.disabled = false;
+            button.textContent = "Update Status";
+
+        }
+    }
+
+    if (adminEmail) {
+        loadApplications();
+    }
+
+</script>
+
+</body>
+</html>

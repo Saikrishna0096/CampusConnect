@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | CampusConnect</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            background: #1e3a8a;
+            color: white;
+            padding: 20px 35px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 35px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #1e3a8a;
+        }
+
+        .detail {
+            padding: 15px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .detail strong {
+            display: inline-block;
+            width: 180px;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin: 25px 10px 0 0;
+            padding: 12px 20px;
+            background: #1e3a8a;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        #message {
+            color: #475569;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>CampusConnect - My Profile</h2>
+</header>
+
+<div class="container">
+
+    <h2>Student Information</h2>
+
+    <div class="detail">
+        <strong>Student Name:</strong>
+        <span id="studentName">Loading...</span>
+    </div>
+
+    <div class="detail">
+        <strong>Register Number:</strong>
+        <span id="registerNumber">Loading...</span>
+    </div>
+
+    <div class="detail">
+        <strong>Email:</strong>
+        <span id="studentEmail">Loading...</span>
+    </div>
+
+    <div class="detail">
+        <strong>Department:</strong>
+        <span id="department">Loading...</span>
+    </div>
+
+    <div class="detail">
+        <strong>Degree:</strong>
+        <span id="degree">Loading...</span>
+    </div>
+
+    <div class="detail">
+        <strong>Year of Study:</strong>
+        <span id="yearOfStudy">Loading...</span>
+    </div>
+
+    <div class="detail">
+        <strong>Skills:</strong>
+        <span id="skills">Loading...</span>
+    </div>
+
+    <p id="message"></p>
+
+    <a href="edit-profile.html" class="back-button">
+        Edit Profile
+    </a>
+
+    <a href="dashboard.html" class="back-button">
+        Back to Dashboard
+    </a>
+
+</div>
+
+<script>
+
+    async function loadStudentProfile() {
+
+        const email = localStorage.getItem("studentEmail");
+        const message = document.getElementById("message");
+
+        if (!email) {
+            message.textContent = "Please log in first to view your profile.";
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                "http://localhost:8080/api/students/profile?email="
+                + encodeURIComponent(email),
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || "Student profile not found.");
+            }
+
+            const student = await response.json();
+
+            document.getElementById("studentName").textContent =
+                student.name || "Not added yet";
+
+            document.getElementById("registerNumber").textContent =
+                student.registerNumber || "Not added yet";
+
+            document.getElementById("studentEmail").textContent =
+                student.email || "Not added yet";
+
+            document.getElementById("department").textContent =
+                student.department || "Not added yet";
+
+            document.getElementById("degree").textContent =
+                student.degree || "Not added yet";
+
+            document.getElementById("yearOfStudy").textContent =
+                student.yearOfStudy || "Not added yet";
+
+            document.getElementById("skills").textContent =
+                student.skills || "Not added yet";
+
+            message.textContent = "Profile loaded successfully!";
+
+        } catch (error) {
+
+            message.textContent =
+                "Unable to load profile. Please try again.";
+
+            console.error("Profile loading error:", error);
+        }
+    }
+
+    loadStudentProfile();
+
+</script>
+
+</body>
+</html>

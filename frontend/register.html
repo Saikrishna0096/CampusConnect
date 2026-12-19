@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Registration | CampusConnect</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 25px 0;
+        }
+
+        .register-box {
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            width: 380px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            text-align: center;
+            color: #1e3a8a;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 9px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #1e3a8a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        p {
+            text-align: center;
+        }
+
+        a {
+            color: #1e3a8a;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="register-box">
+
+    <h2>Student Registration</h2>
+
+    <form>
+
+        <input type="text"
+               placeholder="Full Name"
+               required>
+
+        <input type="text"
+               placeholder="Register Number"
+               required>
+
+        <input type="email"
+               placeholder="Email Address"
+               required>
+
+        <select required>
+            <option value="">Select Department</option>
+            <option value="CSE">Computer Science</option>
+            <option value="IT">Information Technology</option>
+            <option value="ECE">Electronics and Communication</option>
+            <option value="EEE">Electrical and Electronics</option>
+            <option value="MECH">Mechanical</option>
+        </select>
+
+        <input type="password"
+               id="password"
+               placeholder="Create Password"
+               required>
+
+        <input type="password"
+               id="confirmPassword"
+               placeholder="Confirm Password"
+               required>
+
+        <button type="submit">Create Account</button>
+
+    </form>
+
+    <p>Already registered?
+        <a href="login.html">Login here</a>
+    </p>
+
+    <p><a href="index.html">Back to Home</a></p>
+
+</div>
+
+
+<script>
+    const form = document.querySelector("form");
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const password = document.getElementById("password").value;
+        const confirmPassword = document.getElementById("confirmPassword").value;
+
+        if (password !== confirmPassword) {
+            alert("Passwords do not match!");
+            return;
+        }
+
+        const inputs = form.querySelectorAll("input");
+        const department = form.querySelector("select").value;
+
+        const student = {
+            name: inputs[0].value,
+            registerNumber: inputs[1].value,
+            email: inputs[2].value,
+            department: department,
+            password: password
+        };
+
+        try {
+            const response = await fetch(
+                "http://localhost:8080/api/students/register",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(student)
+                }
+            );
+
+            const result = await response.text();
+
+            if (response.ok) {
+                alert(result);
+
+                if (result === "Student registered successfully!") {
+                    form.reset();
+                    window.location.href = "login.html";
+                }
+            } else {
+                alert("Registration failed: " + result);
+            }
+
+        } catch (error) {
+            alert("Cannot connect to server. Check Spring Boot.");
+            console.error(error);
+        }
+    });
+</script>
+
+
+</body>
+</html>

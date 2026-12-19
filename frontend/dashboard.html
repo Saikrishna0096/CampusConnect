@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | CampusConnect</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #1e3a8a;
+            color: white;
+            padding: 18px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            background: #dc2626;
+            padding: 10px 18px;
+            border-radius: 6px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 30px;
+        }
+
+        .welcome {
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .welcome h2 {
+            margin-top: 0;
+            color: #1e3a8a;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .stat-card h3 {
+            color: #64748b;
+            font-size: 15px;
+            margin-top: 0;
+        }
+
+        .stat-card h1 {
+            color: #1e3a8a;
+            margin-bottom: 0;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card h3 {
+            color: #1e3a8a;
+        }
+
+        .card p {
+            color: #64748b;
+        }
+
+        .jobs {
+            margin-top: 30px;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .job {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 18px 0;
+        }
+
+        .job:last-child {
+            border-bottom: none;
+        }
+
+        .job button {
+            background: #1e3a8a;
+            color: white;
+            padding: 9px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .job button:hover {
+            background: #1d4ed8;
+        }
+
+        .progress-container {
+            background: #e2e8f0;
+            height: 10px;
+            border-radius: 10px;
+            margin-top: 12px;
+        }
+
+        .progress-bar {
+            background: #2563eb;
+            height: 10px;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.4s;
+        }
+
+        .message {
+            color: #64748b;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 16px 20px;
+            }
+
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>CampusConnect</h2>
+    <a href="#" onclick="logout()">Logout</a>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h2 id="welcomeName">Welcome, Student! 👋</h2>
+        <p>Welcome to your Campus Placement Dashboard.</p>
+        <p>Manage your profile and explore placement opportunities.</p>
+    </div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h3>Profile Completion</h3>
+            <h1 id="profilePercentage">0%</h1>
+            <div class="progress-container">
+                <div class="progress-bar" id="profileProgress"></div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Available Jobs</h3>
+            <h1 id="availableJobs">Loading...</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>My Applications</h3>
+            <h1 id="appliedJobs">Loading...</h1>
+        </div>
+
+    </div>
+
+    <h2>Quick Access</h2>
+
+    <div class="cards">
+
+        <a href="profile.html" style="text-decoration:none; color:inherit;">
+            <div class="card">
+                <h3>👤 My Profile</h3>
+                <p>View your academic and personal details.</p>
+            </div>
+        </a>
+
+        <a href="jobs.html" style="text-decoration:none; color:inherit;">
+            <div class="card">
+                <h3>💼 Available Jobs</h3>
+                <p>Explore placement opportunities.</p>
+            </div>
+        </a>
+
+        <a href="applications.html" style="text-decoration:none; color:inherit;">
+            <div class="card">
+                <h3>📄 My Applications</h3>
+                <p>Track your application status.</p>
+            </div>
+        </a>
+
+    </div>
+
+    <div class="jobs">
+
+        <h2>Latest Placement Opportunities</h2>
+
+        <div id="latestJobs">
+            <p class="message">Loading latest jobs...</p>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const studentEmail = localStorage.getItem("studentEmail");
+
+    const PROFILE_API = "http://localhost:8080/api/students/profile";
+    const JOBS_API = "http://localhost:8080/api/jobs";
+    const APPLICATION_API = "http://localhost:8080/api/applications";
+
+    // Check login
+    if (!studentEmail) {
+        alert("Please login first!");
+        window.location.href = "login.html";
+    } else {
+        loadDashboard();
+    }
+
+    // Load dashboard information
+    async function loadDashboard() {
+        loadStudentProfile();
+        loadJobCount();
+        loadApplicationCount();
+        loadLatestJobs();
+    }
+
+    // Load student profile and calculate completion
+    async function loadStudentProfile() {
+
+        try {
+
+            const response = await fetch(
+                PROFILE_API + "?email=" + encodeURIComponent(studentEmail),
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load student profile");
+            }
+
+            const student = await response.json();
+
+            document.getElementById("welcomeName").textContent =
+                `Welcome, ${student.name}! 👋`;
+
+            const fields = [
+                student.name,
+                student.registerNumber,
+                student.email,
+                student.department,
+                student.degree,
+                student.yearOfStudy,
+                student.skills
+            ];
+
+            const completed = fields.filter(
+                value => value !== null &&
+                    value !== undefined &&
+                    String(value).trim() !== ""
+            ).length;
+
+            const percentage = Math.round(
+                (completed / fields.length) * 100
+            );
+
+            document.getElementById("profilePercentage").textContent =
+                percentage + "%";
+
+            document.getElementById("profileProgress").style.width =
+                percentage + "%";
+
+        } catch (error) {
+
+            console.error("Profile error:", error);
+
+            document.getElementById("welcomeName").textContent =
+                "Welcome to CampusConnect! 👋";
+
+            document.getElementById("profilePercentage").textContent =
+                "Error";
+        }
+    }
+
+    // Load actual available job count
+    async function loadJobCount() {
+
+        try {
+
+            const response = await fetch(JOBS_API);
+
+            if (!response.ok) {
+                throw new Error("Unable to load jobs");
+            }
+
+            const jobs = await response.json();
+
+            document.getElementById("availableJobs").textContent =
+                jobs.length;
+
+        } catch (error) {
+
+            console.error("Job count error:", error);
+
+            document.getElementById("availableJobs").textContent =
+                "Error";
+        }
+    }
+
+    // Load actual application count
+    async function loadApplicationCount() {
+
+        try {
+
+            const response = await fetch(
+                APPLICATION_API + "?email=" + encodeURIComponent(studentEmail),
+                {
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load applications");
+            }
+
+            const applications = await response.json();
+
+            document.getElementById("appliedJobs").textContent =
+                applications.length;
+
+        } catch (error) {
+
+            console.error("Application count error:", error);
+
+            document.getElementById("appliedJobs").textContent =
+                "Error";
+        }
+    }
+
+    // Load latest placement opportunities from database
+    async function loadLatestJobs() {
+
+        const container = document.getElementById("latestJobs");
+
+        try {
+
+            const response = await fetch(JOBS_API);
+
+            if (!response.ok) {
+                throw new Error("Unable to load latest jobs");
+            }
+
+            const jobs = await response.json();
+
+            container.replaceChildren();
+
+            if (jobs.length === 0) {
+                container.textContent = "No placement opportunities available.";
+                return;
+            }
+
+            // Display latest three jobs
+            jobs.slice(-3).reverse().forEach(job => {
+
+                const jobDiv = document.createElement("div");
+                jobDiv.className = "job";
+
+                const title = document.createElement("h3");
+                title.textContent = job.jobTitle;
+
+                const company = document.createElement("p");
+                company.textContent = "Company: " + job.companyName;
+
+                const button = document.createElement("button");
+                button.textContent = "View Jobs";
+                button.addEventListener("click", viewJobs);
+
+                jobDiv.appendChild(title);
+                jobDiv.appendChild(company);
+                jobDiv.appendChild(button);
+
+                container.appendChild(jobDiv);
+            });
+
+        } catch (error) {
+
+            console.error("Latest jobs error:", error);
+
+            container.textContent =
+                "Unable to load latest placement opportunities.";
+        }
+    }
+
+    // Navigate to jobs page
+    function viewJobs() {
+        window.location.href = "jobs.html";
+    }
+
+    // Logout
+    function logout() {
+        localStorage.removeItem("studentEmail");
+        window.location.href = "index.html";
+    }
+
+</script>
+
+</body>
+</html>

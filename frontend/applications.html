@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Applications | CampusConnect</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            background: #1e3a8a;
+            color: white;
+            padding: 20px 35px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .application-card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .application-card h2 {
+            color: #1e3a8a;
+            margin-top: 0;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: 20px;
+            background: #fef3c7;
+            color: #92400e;
+            font-weight: bold;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 12px 20px;
+            background: #1e3a8a;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .empty {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        .message {
+            color: #64748b;
+            padding: 15px 0;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>CampusConnect - My Applications</h2>
+</header>
+
+<div class="container">
+
+    <h1>My Job Applications</h1>
+    <p>Track the status of your placement applications.</p>
+
+    <div id="applicationList">
+        <p class="message">Loading your applications...</p>
+    </div>
+
+    <a href="dashboard.html" class="back">
+        Back to Dashboard
+    </a>
+
+</div>
+
+<script>
+
+    const APPLICATION_API = "http://localhost:8080/api/applications";
+    const studentEmail = localStorage.getItem("studentEmail");
+    const applicationList = document.getElementById("applicationList");
+
+    // Check student login
+    if (!studentEmail) {
+        alert("Please login first!");
+        window.location.href = "login.html";
+    } else {
+        loadApplications();
+    }
+
+    // Load applications
+    async function loadApplications() {
+
+        try {
+
+            const response = await fetch(
+                APPLICATION_API + "?email=" + encodeURIComponent(studentEmail),
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    "Unable to load applications. Status: " + response.status
+                );
+            }
+
+            const applications = await response.json();
+
+            applicationList.replaceChildren();
+
+            if (!Array.isArray(applications) || applications.length === 0) {
+
+                const emptyMessage = document.createElement("div");
+                emptyMessage.className = "empty";
+                emptyMessage.textContent =
+                    "You have not applied for any jobs yet.";
+
+                applicationList.appendChild(emptyMessage);
+                return;
+            }
+
+            // Display each application
+            applications.forEach(function(app) {
+
+                const card = document.createElement("div");
+                card.className = "application-card";
+
+                const role = document.createElement("h2");
+                role.textContent =
+                    app.role || app.job?.jobTitle || "Job Title Not Available";
+
+                const company = document.createElement("p");
+                company.textContent =
+                    "Company: " +
+                    (app.company || app.job?.companyName || "Not Available");
+
+                const date = document.createElement("p");
+                date.textContent =
+                    "Applied Date: " + (app.appliedDate || "Not Available");
+
+                const statusLabel = document.createElement("p");
+                statusLabel.textContent = "Status: ";
+
+                const status = document.createElement("span");
+                status.className = "status";
+                status.textContent = app.status || "Pending";
+
+                statusLabel.appendChild(status);
+
+                card.appendChild(role);
+                card.appendChild(company);
+                card.appendChild(date);
+                card.appendChild(statusLabel);
+
+                applicationList.appendChild(card);
+
+            });
+
+        } catch (error) {
+
+            console.error("Application loading error:", error);
+
+            applicationList.replaceChildren();
+
+            const errorMessage = document.createElement("p");
+            errorMessage.className = "error";
+            errorMessage.textContent =
+                "Unable to load applications. Please check your backend and login session.";
+
+            applicationList.appendChild(errorMessage);
+        }
+    }
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile | CampusConnect</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            background: #1e3a8a;
+            color: white;
+            padding: 20px 35px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 35px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #1e3a8a;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        input[readonly] {
+            background: #e5e7eb;
+        }
+
+        button, .back-button {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 20px;
+            background: #1e3a8a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        #message {
+            margin-top: 18px;
+            color: #166534;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>CampusConnect - Edit Profile</h2>
+</header>
+
+<div class="container">
+
+    <h2>Update Your Information</h2>
+
+    <form id="editProfileForm">
+
+        <label for="name">Student Name</label>
+        <input type="text" id="name" required>
+
+        <label for="registerNumber">Register Number</label>
+        <input type="text" id="registerNumber" readonly>
+
+        <label for="email">Email</label>
+        <input type="email" id="email" readonly>
+
+        <label for="department">Department</label>
+        <input type="text" id="department">
+
+        <label for="degree">Degree</label>
+        <input type="text" id="degree" placeholder="Example: B.Tech">
+
+        <label for="yearOfStudy">Year of Study</label>
+        <input type="text" id="yearOfStudy" placeholder="Example: 3rd Year">
+
+        <label for="skills">Skills</label>
+        <input type="text" id="skills"
+               placeholder="Example: Java, SQL, HTML, CSS">
+
+        <button type="submit">Save Changes</button>
+
+    </form>
+
+    <p id="message"></p>
+
+    <a href="profile.html" class="back-button">
+        Back to Profile
+    </a>
+
+</div>
+
+<script>
+
+    const email = localStorage.getItem("studentEmail");
+    const message = document.getElementById("message");
+    const form = document.getElementById("editProfileForm");
+
+    if (!email) {
+        alert("Please login first!");
+        window.location.href = "login.html";
+    }
+
+    // Load existing student information
+    async function loadProfile() {
+
+        try {
+            const response = await fetch(
+                "http://localhost:8080/api/students/profile?email="
+                + encodeURIComponent(email),
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load profile. Please login again.");
+            }
+
+            const student = await response.json();
+
+            document.getElementById("name").value =
+                student.name || "";
+
+            document.getElementById("registerNumber").value =
+                student.registerNumber || "";
+
+            document.getElementById("email").value =
+                student.email || "";
+
+            document.getElementById("department").value =
+                student.department || "";
+
+            document.getElementById("degree").value =
+                student.degree || "";
+
+            document.getElementById("yearOfStudy").value =
+                student.yearOfStudy || "";
+
+            document.getElementById("skills").value =
+                student.skills || "";
+
+        } catch (error) {
+            message.style.color = "#dc2626";
+            message.textContent = error.message;
+            console.error("Profile loading error:", error);
+        }
+    }
+
+    // Save updated student information
+    form.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const updatedDetails = {
+            name: document.getElementById("name").value.trim(),
+            department: document.getElementById("department").value.trim(),
+            degree: document.getElementById("degree").value.trim(),
+            yearOfStudy: document.getElementById("yearOfStudy").value.trim(),
+            skills: document.getElementById("skills").value.trim()
+        };
+
+        try {
+            const response = await fetch(
+                "http://localhost:8080/api/students/profile?email="
+                + encodeURIComponent(email),
+                {
+                    method: "PUT",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(updatedDetails)
+                }
+            );
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || "Profile update failed!");
+            }
+
+            message.style.color = "#166534";
+            message.textContent = "Profile updated successfully!";
+
+        } catch (error) {
+            message.style.color = "#dc2626";
+            message.textContent = error.message;
+            console.error("Profile update error:", error);
+        }
+
+    });
+
+    loadProfile();
+
+</script>
+
+</body>
+</html>

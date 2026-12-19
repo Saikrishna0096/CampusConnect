@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Jobs | CampusConnect</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f4f9;
+            color: #26344d;
+        }
+
+        header {
+            background: #203f83;
+            color: white;
+            padding: 20px 4%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            color: #203f83;
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        textarea {
+            grid-column: 1 / -1;
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            font-size: 14px;
+        }
+
+        .primary-btn {
+            background: #203f83;
+        }
+
+        .edit-btn {
+            background: #e69520;
+            margin-right: 8px;
+        }
+
+        .deactivate-btn {
+            background: #e53935;
+        }
+
+        .job {
+            border: 1px solid #e0e5ed;
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .job h3 {
+            color: #203f83;
+            margin-bottom: 8px;
+        }
+
+        .job p {
+            margin: 6px 0;
+            color: #68778d;
+        }
+
+        .job-actions {
+            margin-top: 15px;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        @media(max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            textarea {
+                grid-column: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2 style="color:white; margin:0;">CampusConnect Admin</h2>
+    <button class="primary-btn" onclick="goBack()">
+        Back to Dashboard
+    </button>
+</header>
+
+<div class="container">
+
+    <section class="card">
+        <h2 id="formTitle">Add New Placement Job</h2>
+
+        <form id="jobForm">
+
+            <div class="form-grid">
+
+                <input id="companyName" placeholder="Company Name" required>
+
+                <input id="jobTitle" placeholder="Job Title" required>
+
+                <input id="location" placeholder="Location" required>
+
+                <input id="jobType" placeholder="Job Type (Full Time)" required>
+
+                <input id="salary" placeholder="Salary (e.g. 4-6 LPA)" required>
+
+                <input id="eligibility" placeholder="Eligibility (e.g. B.Tech CSE)" required>
+
+                <input id="deadline" type="date" required>
+
+                <textarea id="description"
+                          placeholder="Job Description" required></textarea>
+
+            </div>
+
+            <br>
+
+            <button type="submit" class="primary-btn" id="submitBtn">
+                Add Job
+            </button>
+
+            <button type="button" class="edit-btn"
+                    id="cancelBtn" onclick="cancelEdit()" hidden>
+                Cancel Edit
+            </button>
+
+            <p id="message" class="message"></p>
+
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Available Placement Jobs</h2>
+        <div id="jobsList">Loading jobs...</div>
+    </section>
+
+</div>
+
+<script>
+
+    const adminEmail = sessionStorage.getItem("adminEmail");
+
+    if (!adminEmail) {
+        window.location.href = "admin-login.html";
+    }
+
+    const jobForm = document.getElementById("jobForm");
+    const message = document.getElementById("message");
+
+    let editingJobId = null;
+
+    function goBack() {
+        window.location.href = "admin-dashboard.html";
+    }
+
+    // Add or update job
+    jobForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const job = {
+            companyName: document.getElementById("companyName").value,
+            jobTitle: document.getElementById("jobTitle").value,
+            location: document.getElementById("location").value,
+            jobType: document.getElementById("jobType").value,
+            salary: document.getElementById("salary").value,
+            eligibility: document.getElementById("eligibility").value,
+            deadline: document.getElementById("deadline").value,
+            description: document.getElementById("description").value,
+            active: true
+        };
+
+        const url = editingJobId
+            ? `http://localhost:8080/api/jobs/${editingJobId}`
+            : "http://localhost:8080/api/jobs";
+
+        const method = editingJobId ? "PUT" : "POST";
+
+        try {
+
+            const response = await fetch(url, {
+                method: method,
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(job)
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to save job");
+            }
+
+            message.style.color = "green";
+            message.textContent = editingJobId
+                ? "Job updated successfully!"
+                : "Job added successfully!";
+
+            resetForm();
+            await loadJobs();
+
+        } catch (error) {
+
+            message.style.color = "red";
+            message.textContent = error.message;
+
+        }
+    });
+
+    // Load jobs
+    async function loadJobs() {
+
+        const jobsList = document.getElementById("jobsList");
+
+        try {
+
+            const response = await fetch("http://localhost:8080/api/jobs");
+
+            if (!response.ok) {
+                throw new Error("Unable to load jobs");
+            }
+
+            const jobs = await response.json();
+
+            jobsList.innerHTML = "";
+
+            if (jobs.length === 0) {
+                jobsList.textContent = "No active placement jobs available.";
+                return;
+            }
+
+            jobs.forEach(job => {
+
+                const card = document.createElement("div");
+                card.className = "job";
+
+                const title = document.createElement("h3");
+                title.textContent = job.jobTitle;
+
+                const details = document.createElement("p");
+                details.textContent =
+                    job.companyName + " | " + job.location;
+
+                const salary = document.createElement("p");
+                salary.textContent = "Salary: " + job.salary;
+
+                const eligibility = document.createElement("p");
+                eligibility.textContent =
+                    "Eligibility: " + job.eligibility;
+
+                const deadline = document.createElement("p");
+                deadline.textContent =
+                    "Deadline: " + job.deadline;
+
+                const actions = document.createElement("div");
+                actions.className = "job-actions";
+
+                const editButton = document.createElement("button");
+                editButton.className = "edit-btn";
+                editButton.textContent = "Edit";
+
+                editButton.addEventListener("click", () => {
+                    editJob(job);
+                });
+
+                const deactivateButton = document.createElement("button");
+                deactivateButton.className = "deactivate-btn";
+                deactivateButton.textContent = "Deactivate";
+
+                deactivateButton.addEventListener("click", () => {
+                    deactivateJob(job.id);
+                });
+
+                actions.append(editButton, deactivateButton);
+
+                card.append(
+                    title,
+                    details,
+                    salary,
+                    eligibility,
+                    deadline,
+                    actions
+                );
+
+                jobsList.appendChild(card);
+
+            });
+
+        } catch (error) {
+
+            jobsList.textContent = error.message;
+
+        }
+    }
+
+    // Fill form for editing
+    function editJob(job) {
+
+        editingJobId = job.id;
+
+        document.getElementById("companyName").value = job.companyName;
+        document.getElementById("jobTitle").value = job.jobTitle;
+        document.getElementById("location").value = job.location;
+        document.getElementById("jobType").value = job.jobType;
+        document.getElementById("salary").value = job.salary;
+        document.getElementById("eligibility").value = job.eligibility;
+        document.getElementById("deadline").value = job.deadline;
+        document.getElementById("description").value = job.description;
+
+        document.getElementById("formTitle").textContent = "Edit Placement Job";
+        document.getElementById("submitBtn").textContent = "Update Job";
+        document.getElementById("cancelBtn").hidden = false;
+
+        message.textContent = "";
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    }
+
+    // Deactivate job
+    async function deactivateJob(id) {
+
+        const confirmed = confirm(
+            "Are you sure you want to deactivate this job?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                `http://localhost:8080/api/jobs/${id}/deactivate`,
+                {
+                    method: "PUT",
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to deactivate job");
+            }
+
+            message.style.color = "green";
+            message.textContent = "Job deactivated successfully!";
+
+            if (editingJobId === id) {
+                resetForm();
+            }
+
+            await loadJobs();
+
+        } catch (error) {
+
+            message.style.color = "red";
+            message.textContent = error.message;
+
+        }
+    }
+
+    // Reset form
+    function resetForm() {
+
+        jobForm.reset();
+
+        editingJobId = null;
+
+        document.getElementById("formTitle").textContent =
+            "Add New Placement Job";
+
+        document.getElementById("submitBtn").textContent =
+            "Add Job";
+
+        document.getElementById("cancelBtn").hidden = true;
+    }
+
+    function cancelEdit() {
+        resetForm();
+        message.textContent = "";
+    }
+
+    if (adminEmail) {
+        loadJobs();
+    }
+
+</script>
+
+</body>
+</html>

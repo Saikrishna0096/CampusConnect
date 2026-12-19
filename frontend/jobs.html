@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Available Jobs | CampusConnect</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            background: #1e3a8a;
+            color: white;
+            padding: 20px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            background: #dc2626;
+            padding: 10px 18px;
+            border-radius: 6px;
+        }
+
+        .container {
+            padding: 30px;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .job-card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .job-card h2 {
+            color: #1e3a8a;
+        }
+
+        .package {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .apply-btn {
+            background: #1e3a8a;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .apply-btn:hover {
+            background: #2563eb;
+        }
+
+        .apply-btn:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 10px;
+            color: #1e3a8a;
+        }
+
+        #jobMessage {
+            color: #64748b;
+            padding: 15px 0;
+        }
+
+        .error {
+            color: #dc2626 !important;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 16px 20px;
+            }
+
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>CampusConnect - Placement Jobs</h2>
+    <a href="#" onclick="logout(); return false;">Logout</a>
+</header>
+
+<div class="container">
+
+    <h1>Available Placement Opportunities</h1>
+    <p>Explore jobs and start your career journey.</p>
+
+    <div id="jobMessage">Loading available jobs...</div>
+
+    <div id="jobsContainer"></div>
+
+    <a href="dashboard.html" class="back">
+        Back to Dashboard
+    </a>
+
+</div>
+
+<script>
+
+    const API_URL = "http://localhost:8080/api/jobs";
+    const APPLICATION_API = "http://localhost:8080/api/applications";
+
+    const studentEmail = localStorage.getItem("studentEmail");
+
+    let appliedJobIds = new Set();
+
+    if (!studentEmail) {
+
+        alert("Please login first!");
+        window.location.href = "login.html";
+
+    } else {
+
+        loadJobs();
+
+    }
+
+    // Load jobs and existing applications
+    async function loadJobs() {
+
+        const container = document.getElementById("jobsContainer");
+        const message = document.getElementById("jobMessage");
+
+        try {
+
+            // Fetch available jobs
+            const response = await fetch(API_URL);
+
+            if (!response.ok) {
+                throw new Error("Unable to fetch jobs. Status: " + response.status);
+            }
+
+            const jobs = await response.json();
+
+            // Fetch applications belonging to this student
+            const applicationResponse = await fetch(
+                APPLICATION_API + "?email=" + encodeURIComponent(studentEmail),
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            if (!applicationResponse.ok) {
+                throw new Error("Unable to fetch your applications. Status: " +
+                    applicationResponse.status);
+            }
+
+            const applications = await applicationResponse.json();
+
+            // Get job IDs from existing applications
+            appliedJobIds = new Set(
+                applications.map(application =>
+                    Number(application.job?.id ?? application.jobId)
+                ).filter(id => Number.isFinite(id))
+            );
+
+            container.replaceChildren();
+
+            if (jobs.length === 0) {
+                message.textContent = "No active jobs available right now.";
+                return;
+            }
+
+            message.textContent = "";
+
+            jobs.forEach(job => {
+
+                const card = document.createElement("div");
+                card.className = "job-card";
+
+                const title = document.createElement("h2");
+                title.textContent = job.jobTitle || "Job Title Not Available";
+
+                const company = document.createElement("h3");
+                company.textContent = "Company: " +
+                    (job.companyName || "Not specified");
+
+                const salary = document.createElement("p");
+                salary.className = "package";
+                salary.textContent = "Package: " +
+                    (job.salary || "Not specified");
+
+                const location = document.createElement("p");
+                location.textContent = "Location: " +
+                    (job.location || "Not specified");
+
+                const type = document.createElement("p");
+                type.textContent = "Job Type: " +
+                    (job.jobType || "Not specified");
+
+                const description = document.createElement("p");
+                description.textContent = "Description: " +
+                    (job.description || "Not specified");
+
+                const eligibility = document.createElement("p");
+                eligibility.textContent = "Eligibility: " +
+                    (job.eligibility || "Not specified");
+
+                const deadline = document.createElement("p");
+                deadline.textContent = "Application Deadline: " +
+                    (job.deadline || "Not specified");
+
+                const button = document.createElement("button");
+                button.className = "apply-btn";
+
+                if (appliedJobIds.has(Number(job.id))) {
+
+                    button.textContent = "Applied";
+                    button.disabled = true;
+
+                } else {
+
+                    button.textContent = "Apply Now";
+
+                    button.addEventListener("click", function () {
+                        applyJob(job, button);
+                    });
+
+                }
+
+                card.appendChild(title);
+                card.appendChild(company);
+                card.appendChild(salary);
+                card.appendChild(location);
+                card.appendChild(type);
+                card.appendChild(description);
+                card.appendChild(eligibility);
+                card.appendChild(deadline);
+                card.appendChild(button);
+
+                container.appendChild(card);
+
+            });
+
+        } catch (error) {
+
+            console.error("Job loading error:", error);
+
+            message.textContent = error.message;
+            message.className = "error";
+
+        }
+    }
+
+    // Apply for a job using Spring Boot API
+    async function applyJob(job, button) {
+
+        button.disabled = true;
+        button.textContent = "Submitting...";
+
+        try {
+
+            const params = new URLSearchParams({
+                email: studentEmail,
+                jobId: job.id
+            });
+
+            const response = await fetch(
+                APPLICATION_API + "?" + params.toString(),
+                {
+                    method: "POST",
+                    credentials: "include"
+                }
+            );
+
+            const result = await response.text();
+
+            if (!response.ok) {
+                throw new Error(result || "Application failed.");
+            }
+
+            // Update applied jobs after successful database save
+            appliedJobIds.add(Number(job.id));
+
+            button.textContent = "Applied";
+            button.disabled = true;
+
+            alert("Application submitted successfully!");
+
+            console.log("Application saved:", result);
+
+        } catch (error) {
+
+            console.error("Application error:", error);
+
+            alert(error.message);
+
+            button.textContent = "Apply Now";
+            button.disabled = false;
+
+        }
+    }
+
+    // Logout
+    function logout() {
+
+        localStorage.removeItem("studentEmail");
+
+        window.location.href = "index.html";
+
+    }
+
+</script>
+
+</body>
+</html>
