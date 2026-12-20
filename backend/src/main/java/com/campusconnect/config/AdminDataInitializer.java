@@ -19,7 +19,6 @@ public class AdminDataInitializer implements CommandLineRunner {
     public AdminDataInitializer(
             AdminRepository adminRepository,
             AdminService adminService) {
-
         this.adminRepository = adminRepository;
         this.adminService = adminService;
     }
@@ -29,15 +28,14 @@ public class AdminDataInitializer implements CommandLineRunner {
 
         String email = "sr1271@srmist.edu.in";
 
-        if (adminRepository.existsByEmail(email)) {
-            System.out.println("Admin account already exists.");
+        if (adminPassword == null || adminPassword.isBlank()) {
+            System.out.println("Admin password not configured.");
             return;
         }
 
-        if (adminPassword == null || adminPassword.isBlank()) {
-            System.out.println(
-                    "Admin not created. Set CAMPUSCONNECT_ADMIN_PASSWORD."
-            );
+        if (adminRepository.existsByEmail(email)) {
+            adminService.resetAdminPassword(email, adminPassword);
+            System.out.println("Admin password updated successfully.");
             return;
         }
 
