@@ -240,7 +240,7 @@
     async function logout() {
 
         try {
-            await fetch("http://localhost:8080/api/admin/logout", {
+            await fetch("https://campusconnect-1-rm2j.onrender.com/api/admin/logout", {
                 method: "POST",
                 credentials: "include"
             });
@@ -262,7 +262,7 @@
         try {
 
             const response = await fetch(
-                "http://localhost:8080/api/admin/dashboard/stats",
+                "https://campusconnect-1-rm2j.onrender.com/api/admin/dashboard/stats",
                 {
                     method: "GET",
                     credentials: "include"

@@ -115,7 +115,8 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(
                 List.of(
                         "http://localhost:63342",
-                        "http://127.0.0.1:5500"
+                        "http://127.0.0.1:5500",
+                        "https://campusconnect-2-lnzd.onrender.com"
                 )
         );
 
